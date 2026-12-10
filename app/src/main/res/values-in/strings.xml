@@ -114,4 +114,19 @@
     <string name="setting_clear_glass_desc">Keyboard tembus pandang yang memperlihatkan aplikasi di belakangnya.</string>
     <string name="font_caption">Pilih gaya, lalu atur setipis atau setebal apa.</string>
     <string name="setting_number_row_desc">Tampilkan angka 1–0 di atas huruf.</string>
+    <string name="settings_mode">Warna</string>
+    <string name="mode_caption">Liquid glass tembus pandang dan berkilau. Biasa memakai warna polos yang padat.</string>
+    <string name="mode_glass">Liquid glass</string>
+    <string name="mode_plain">Biasa</string>
+    <string name="color_panel">Latar keyboard</string>
+    <string name="color_keys">Tombol</string>
+    <string name="color_standard">Warna standar</string>
+    <string name="settings_shape">Bentuk tombol</string>
+    <string name="shape_rounded">Bulat</string>
+    <string name="shape_square">Kotak</string>
+    <string name="shape_pill">Lonjong</string>
+    <string name="shape_cut">Sudut potong</string>
+    <string name="shape_flat">Tanpa kotak</string>
+    <string name="setting_emoji_hints">Saran emoji</string>
+    <string name="setting_emoji_hints_desc">Ketik kata seperti \"nangis\" atau \"cry\", lalu emoji yang cocok muncul di saran.</string>
 </resources>

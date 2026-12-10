@@ -256,3 +256,11 @@ CI, so please test it once: restart the phone, and at the lock screen open any t
 
 ### 1.0.0-rc18
 Version bump only: the code is identical to 1.0.0-rc17. It is a new release APK signed with the same release key.
+
+### 1.0.0-rc19
+- **Key shape:** rounded (standard), square, pill, cut corners, or no box at all.
+- **Colours:** choose between liquid glass and plain, and pick a colour for the keyboard background and for the keys.
+- **More suggestions:** up to five completions while typing and six next-word suggestions after a space, swipeable
+  when there are more than three. The next-word table grew from 158 to 364 words.
+- **Emoji suggestions:** typing a word such as `nangis` or `cry` offers the matching emoji. It comes from a fixed
+  table inside the app (`emoji_words.txt`), learns nothing and stores nothing. It can be switched off.

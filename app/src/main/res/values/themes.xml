@@ -17,5 +17,8 @@
     <color name="key_enter_text">#FFFFFFFF</color>
     <color name="pane_text">#FF15161A</color>
     <color name="pane_card">#99FFFFFF</color>
+    <color name="pane_solid">#FFE3E5EB</color>
+    <color name="key_solid">#FFFFFFFF</color>
+    <color name="key_solid_special">#FFC9CCD5</color>
     <color name="wallpaper_veil">#FFFFFFFF</color>
 </resources>

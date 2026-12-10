@@ -32,6 +32,7 @@ import com.glassy.keyboard.core.KeyType
 import com.glassy.keyboard.core.KeyboardState
 import com.glassy.keyboard.core.Layer
 import com.glassy.keyboard.core.NextWords
+import com.glassy.keyboard.core.EmojiHints
 import com.glassy.keyboard.core.Suggester
 import com.glassy.keyboard.core.switchKeyboard
 import com.glassy.keyboard.settings.KeyFont
@@ -74,6 +75,8 @@ class GlassyInputMethodService : InputMethodService(), KeyboardView.Listener {
     private var suggester: Suggester? = null
     @Volatile
     private var nextWords: NextWords? = null
+    @Volatile
+    private var emojiHints: EmojiHints? = null
     private val clearStatus = Runnable { keys?.spaceLabel = null }
 
     override fun onCreate() {
@@ -83,6 +86,7 @@ class GlassyInputMethodService : InputMethodService(), KeyboardView.Listener {
         thread(name = "words") {
             suggester = Suggester(assets.open("words.txt").bufferedReader().use { it.readLines() })
             nextWords = NextWords(assets.open("next_words.txt").bufferedReader().use { it.readLines() })
+            emojiHints = EmojiHints(assets.open("emoji_words.txt").bufferedReader().use { it.readLines() })
         }
         getSystemService(ClipboardManager::class.java).addPrimaryClipChangedListener(clipListener)
     }
@@ -220,6 +224,7 @@ class GlassyInputMethodService : InputMethodService(), KeyboardView.Listener {
         sound?.configure(settings)
         keys?.isHapticFeedbackEnabled = settings.haptics
         keys?.numberRow = settings.numberRow
+        keys?.setLook(settings.keyShape, settings.solidLook, settings.keyColor, settings.panelColor)
         keys?.setFont(
             KeyFont.typeface(this, settings.fontStyle, settings.fontWeight),
             FontLimits.isHeavy(settings.fontWeight),
@@ -235,7 +240,8 @@ class GlassyInputMethodService : InputMethodService(), KeyboardView.Listener {
         val wallpaper = if (settings.wallpaper) loadWallpaper() else null
         glass?.setWallpaper(wallpaper, settings.wallpaperBlur, settings.wallpaperFade)
         // A photo covers the pane, so there is nothing to see through then.
-        val clear = settings.clearGlass && wallpaper == null
+        val clear = settings.clearGlass && wallpaper == null && !settings.solidLook
+        glass?.setLook(settings.panelColor, settings.solidLook)
         glass?.opacity = if (clear) settings.opacity else 1f
         val target = window?.window ?: return
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
@@ -363,29 +369,41 @@ class GlassyInputMethodService : InputMethodService(), KeyboardView.Listener {
         return Suggester.wordBeforeCursor(connection.getTextBeforeCursor(LOOK_BACK, 0) ?: "")
     }
 
-    // Right after a finished word and a space, offers the word that usually follows. This comes from a
-    // fixed table: what is typed is only read here to look the word up, never kept or recorded.
-    private fun nextWordSuggestions(): List<String> {
-        val table = nextWords ?: return emptyList()
-        val connection = currentInputConnection ?: return emptyList()
-        if (!connection.getSelectedText(0).isNullOrEmpty()) return emptyList()
+    // The finished word right before the cursor, when only a space follows it. It is read here to look it
+    // up in a fixed table and is not kept or recorded.
+    private fun finishedWord(): String {
+        val connection = currentInputConnection ?: return ""
+        if (!connection.getSelectedText(0).isNullOrEmpty()) return ""
         val after = connection.getTextAfterCursor(1, 0)
-        if (!after.isNullOrEmpty() && after[0].isLetterOrDigit()) return emptyList()
-        val before = connection.getTextBeforeCursor(LOOK_BACK, 0) ?: return emptyList()
-        return table.after(NextWords.previousWord(before))
+        if (!after.isNullOrEmpty() && after[0].isLetterOrDigit()) return ""
+        val before = connection.getTextBeforeCursor(LOOK_BACK, 0) ?: return ""
+        return NextWords.previousWord(before)
     }
+
+    // Right after a finished word and a space, offers the words that usually follow. This comes from a
+    // fixed table: the same word always gives the same answer.
+    private fun nextWordSuggestions(previous: String): List<String> =
+        nextWords?.after(previous, MAX_NEXT).orEmpty()
 
     private fun updateSuggestions() {
         val bar = topBar ?: return
         val words = suggester
-        bar.suggest(
+        if (words == null || !suggestionsAllowed()) return bar.suggest(emptyList(), emptyList())
+        val typed = currentWord()
+        val previous = if (typed.isEmpty()) finishedWord() else ""
+        val hints = if (settings.emojiHints) {
             when {
-                words == null || !suggestionsAllowed() -> emptyList()
-                else -> {
-                    val typed = currentWord()
-                    if (typed.isEmpty()) nextWordSuggestions() else words.suggest(typed)
-                }
-            },
+                typed.isNotEmpty() -> emojiHints?.forWord(typed, MAX_HINTS)
+                // After a space only a whole finished word counts.
+                previous.isNotEmpty() -> emojiHints?.forWord(previous, MAX_HINTS, prefix = false)
+                else -> null
+            }.orEmpty()
+        } else {
+            emptyList()
+        }
+        bar.suggest(
+            hints,
+            if (typed.isNotEmpty()) words.suggest(typed, MAX_WORDS) else nextWordSuggestions(previous),
         )
     }
 
@@ -458,6 +476,9 @@ class GlassyInputMethodService : InputMethodService(), KeyboardView.Listener {
         const val SIDE_DP = 5
         const val TOP_BAR_DP = 46
         const val TOP_EMOJI = 7
+        const val MAX_WORDS = 5
+        const val MAX_NEXT = 6
+        const val MAX_HINTS = 3
         const val BLUR_DP = 24
         const val MATCH = FrameLayout.LayoutParams.MATCH_PARENT
         const val STATUS_MS = 4_000L

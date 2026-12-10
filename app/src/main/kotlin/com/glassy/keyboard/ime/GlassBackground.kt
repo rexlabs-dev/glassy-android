@@ -15,6 +15,7 @@ import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import com.glassy.keyboard.R
 import com.glassy.keyboard.core.Blur
+import com.glassy.keyboard.core.Colors
 
 /**
  * Simulated frosted glass: a blue-to-purple gradient with two soft colour glows.
@@ -71,10 +72,49 @@ class GlassBackground(context: Context) : Drawable() {
         prepared = target
     }
 
-    private val top = context.getColor(R.color.glass_top)
-    private val bottom = context.getColor(R.color.glass_bottom)
-    private val glowA = context.getColor(R.color.glass_glow_a)
-    private val glowB = context.getColor(R.color.glass_glow_b)
+    private val defaultTop = context.getColor(R.color.glass_top)
+    private val defaultBottom = context.getColor(R.color.glass_bottom)
+    private val defaultGlowA = context.getColor(R.color.glass_glow_a)
+    private val defaultGlowB = context.getColor(R.color.glass_glow_b)
+    private val defaultSolid = context.getColor(R.color.pane_solid)
+    private var top = defaultTop
+    private var bottom = defaultBottom
+    private var glowA = defaultGlowA
+    private var glowB = defaultGlowB
+    private var solid = false
+    private var solidColor = defaultSolid
+
+    /**
+     * Colours the pane. [tint] 0 keeps the standard colours. [plain] swaps the glass for one flat colour.
+     */
+    fun setLook(tint: Int, plain: Boolean) {
+        solid = plain
+        solidColor = if (tint != 0) tint else defaultSolid
+        if (tint != 0) {
+            top = Colors.mix(tint, 0xFFFFFFFF.toInt(), 0.22f)
+            bottom = Colors.mix(tint, 0xFF000000.toInt(), 0.18f)
+            glowA = Colors.withAlpha(0xFFFFFFFF.toInt(), 0x40)
+            glowB = Colors.withAlpha(Colors.mix(tint, 0xFFFFFFFF.toInt(), 0.5f), 0x4D)
+        } else {
+            top = defaultTop
+            bottom = defaultBottom
+            glowA = defaultGlowA
+            glowB = defaultGlowB
+        }
+        buildShaders()
+        invalidateSelf()
+    }
+
+    private var shaderWidth = 1f
+    private var shaderHeight = 1f
+
+    private fun buildShaders() {
+        val w = shaderWidth
+        val h = shaderHeight
+        base.shader = LinearGradient(0f, 0f, w, h, top, bottom, Shader.TileMode.CLAMP)
+        first.shader = glow(w * 0.15f, h * 0.25f, w * 0.65f, glowA)
+        second.shader = glow(w * 0.9f, h * 0.8f, w * 0.7f, glowB)
+    }
     private val edge = context.getColor(R.color.key_border)
     private val edgeHeight = context.resources.displayMetrics.density
 
@@ -99,9 +139,9 @@ class GlassBackground(context: Context) : Drawable() {
             corner, corner,
             Path.Direction.CW,
         )
-        base.shader = LinearGradient(0f, 0f, w, h, top, bottom, Shader.TileMode.CLAMP)
-        first.shader = glow(w * 0.15f, h * 0.25f, w * 0.65f, glowA)
-        second.shader = glow(w * 0.9f, h * 0.8f, w * 0.7f, glowB)
+        shaderWidth = w
+        shaderHeight = h
+        buildShaders()
         prepare()
     }
 
@@ -118,13 +158,19 @@ class GlassBackground(context: Context) : Drawable() {
             veil.alpha = (fade * 255).toInt()
             canvas.drawRect(bounds, veil)
         } else {
-            val alpha = (opacity * 255).toInt()
-            base.alpha = alpha
-            first.alpha = alpha
-            second.alpha = alpha
-            canvas.drawRect(bounds, base)
-            canvas.drawRect(bounds, first)
-            canvas.drawRect(bounds, second)
+            if (solid) {
+                veil.color = solidColor
+                veil.alpha = 255
+                canvas.drawRect(bounds, veil)
+            } else {
+                val alpha = (opacity * 255).toInt()
+                base.alpha = alpha
+                first.alpha = alpha
+                second.alpha = alpha
+                canvas.drawRect(bounds, base)
+                canvas.drawRect(bounds, first)
+                canvas.drawRect(bounds, second)
+            }
         }
         // Thin highlight along the top edge of the pane.
         canvas.drawPath(pane, line)
