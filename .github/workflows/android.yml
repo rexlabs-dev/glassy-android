@@ -1,0 +1,100 @@
+name: Android build
+
+on:
+  push:
+    branches: [main, phase-2-setup, phase-3-keyboard, phase-4-glass, phase-4b, phase-5-sound, feature-clipboard, look-photo, autocorrect, settings, wallpaper, bolder-text, app-menu, smooth-pages, glass-ui, sound-types, symbols-layout, crop-fonts, dafont-link, rich-ui, comma-emoji, liquid-motion, next-word, direct-boot]
+  pull_request:
+  workflow_dispatch:
+
+# The build only needs to read the code.
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      # Actions are pinned to commit IDs so a moved tag cannot change what runs.
+      - name: Check out code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Source privacy checks
+        run: scripts/check_source.sh
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install Android SDK packages
+        run: |
+          set +o pipefail
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.1" "build-tools;36.0.0" > /dev/null
+
+      # Also verifies that gradle-wrapper.jar is an official Gradle file.
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        with:
+          cache-disabled: true
+
+      # Optional: uses a stable debug key when both secrets exist.
+      - name: Restore debug signing key
+        env:
+          KEY_B64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
+          KEY_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -n "$KEY_B64" ] && [ -n "$KEY_PASSWORD" ]; then
+            echo "$KEY_B64" | base64 -d > "$RUNNER_TEMP/debug.keystore"
+            echo "GLASSY_DEBUG_KEYSTORE=$RUNNER_TEMP/debug.keystore" >> "$GITHUB_ENV"
+            echo "Using the stable debug key."
+          else
+            echo "::notice::No stable debug key. This APK uses a temporary key."
+          fi
+
+      - name: Test, lint and build debug APK
+        env:
+          GLASSY_DEBUG_PASSWORD: ${{ secrets.DEBUG_KEYSTORE_PASSWORD }}
+        run: ./gradlew --no-daemon :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+
+      - name: APK permission check
+        run: scripts/check_apk.sh app/build/outputs/apk/debug/app-debug.apk
+
+      # Prints facts about the built APK into the log for review. All of it is public data.
+      - name: APK report
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          TOOLS="$ANDROID_HOME/build-tools/36.0.0"
+          sha256sum "$APK"
+          "$TOOLS/aapt2" dump xmltree --file AndroidManifest.xml "$APK"
+          "$TOOLS/apksigner" verify --verbose --print-certs "$APK"
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: glassy-debug-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: reports
+          path: |
+            app/build/reports/
+            core/build/reports/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Remove signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/debug.keystore"

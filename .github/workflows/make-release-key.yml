@@ -1,0 +1,52 @@
+name: Make release key
+
+# One-time helper that creates the app signing key. It runs only when the branch `make-release-key`
+# is pushed, and it never prints the password. The password comes from the GitHub Secret
+# RELEASE_KEYSTORE_PASSWORD, which the owner types in by hand in the GitHub website.
+on:
+  push:
+    branches: [make-release-key]
+
+permissions:
+  contents: read
+
+jobs:
+  make-key:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Refuse to run if a key already exists or the password is missing
+        env:
+          PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          EXISTING: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$PASSWORD" ]; then echo "::error::Secret RELEASE_KEYSTORE_PASSWORD is not set yet."; exit 1; fi
+          if [ -n "$EXISTING" ]; then echo "::error::A release key already exists. Not making a new one (a new key could not update the installed app)."; exit 1; fi
+          if [ "${#PASSWORD}" -lt 12 ]; then echo "::error::The password is too short (use at least 12 characters)."; exit 1; fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Create the key
+        env:
+          PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+        run: |
+          mkdir out
+          # The name inside the key is generic on purpose: no real name or email.
+          keytool -genkeypair -keystore out/glassy-release.keystore -storetype PKCS12 \
+            -alias glassy-release -keyalg RSA -keysize 4096 -validity 10000 \
+            -dname "CN=GLASSY Keyboard, O=GLASSY" \
+            -storepass:env PASSWORD -keypass:env PASSWORD
+          base64 -w0 out/glassy-release.keystore > out/RELEASE_KEYSTORE_BASE64.txt
+          keytool -list -keystore out/glassy-release.keystore -storepass:env PASSWORD | head -5 | sed 's/^/  /'
+
+      - name: Upload the key (private, kept for 1 day only)
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: glassy-release-keystore
+          path: out/
+          if-no-files-found: error
+          retention-days: 1

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Glassy" parent="android:Theme.Material.Light.NoActionBar" />
+    <color name="glass_top">#FFDDDFE5</color>
+    <color name="glass_bottom">#FFC3C6D0</color>
+    <color name="glass_glow_a">#80FFFFFF</color>
+    <color name="glass_glow_b">#4DB4C2F0</color>
+    <color name="key_normal">#D9FFFFFF</color>
+    <color name="key_special">#8CFFFFFF</color>
+    <color name="key_active">#FFFFFFFF</color>
+    <color name="key_pressed">#55707484</color>
+    <color name="key_border">#F2FFFFFF</color>
+    <color name="key_glow">#80FFFFFF</color>
+    <color name="key_text">#FF15161A</color>
+    <color name="key_sheen">#80FFFFFF</color>
+    <color name="key_enter">#FF2F5597</color>
+    <color name="key_enter_text">#FFFFFFFF</color>
+    <color name="pane_text">#FF15161A</color>
+    <color name="pane_card">#99FFFFFF</color>
+    <color name="wallpaper_veil">#FFFFFFFF</color>
+</resources>
