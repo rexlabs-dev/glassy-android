@@ -352,6 +352,25 @@ class KeyboardDeviceTest {
         assertNotNull("Test page missing", device.wait(Until.findObject(By.text("Setup")), TIMEOUT))
         Thread.sleep(900)
         shell("screencap -p /data/local/tmp/glassy-page-test.png")
+        // Frame timing while the tab bar and pages animate. The emulator draws in software, so the
+        // numbers only show a trend and are no promise for a phone; they are written to the log, not graded.
+        frameStats("tab-switching") {
+            repeat(3) {
+                for (tab in listOf("Key sound", "Appearance", "Test keyboard")) {
+                    device.findObject(By.text(tab))?.click()
+                    Thread.sleep(700)
+                }
+            }
+        }
+    }
+
+    private fun frameStats(label: String, block: () -> Unit) {
+        shell("dumpsys gfxinfo com.glassy.keyboard reset")
+        block()
+        val out = shell("dumpsys gfxinfo com.glassy.keyboard")
+        val facts = Regex("Total frames rendered: \\d+|Janky frames: [^\\n]*|\\d+th percentile: \\d+ms")
+            .findAll(out).map { it.value.trim() }.joinToString("; ")
+        Log.i("GLASSYTEST", "FRAMES $label: $facts")
     }
 
     @Test
