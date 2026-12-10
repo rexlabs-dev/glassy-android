@@ -3,7 +3,7 @@ name: Locked boot test
 # Starts the keyboard in the real Direct Boot state (phone restarted, not yet unlocked) on an Android 15 emulator.
 on:
   push:
-    branches: [rc18]
+    branches: [rc18, rc19]
   workflow_dispatch:
 
 permissions:
