@@ -42,7 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
-/** A glass card with an icon, a title and an optional one-line explanation above its controls. */
+/**
+ * A group of controls: a small title above a glass card, and the one-line explanation inside it.
+ * The icon is no longer shown here; the rows inside carry their own.
+ */
 @Composable
 fun Section(
     title: Int,
@@ -51,27 +54,22 @@ fun Section(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val glass = LocalGlass.current
-    Column(
-        Modifier.fillMaxWidth().glass(RoundedCornerShape(26.dp)).padding(18.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            if (icon != null) {
-                IconBubble(icon, size = 38.dp)
-                Spacer(Modifier.width(12.dp))
-            }
-            Column {
-                Text(
-                    stringResource(title),
-                    color = glass.text,
-                    fontSize = 18.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.semantics { heading() },
-                )
-                if (caption != null) Text(stringResource(caption), color = glass.dim, fontSize = 13.sp)
-            }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            stringResource(title),
+            color = glass.dim,
+            fontSize = 13.sp,
+            letterSpacing = 0.6.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(start = 8.dp).semantics { heading() },
+        )
+        Column(
+            Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            if (caption != null) Text(stringResource(caption), color = glass.dim, fontSize = 13.sp)
+            content()
         }
-        content()
     }
 }
 
@@ -93,8 +91,8 @@ fun Toggle(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon != null) {
-            IconBubble(icon, size = 36.dp)
-            Spacer(Modifier.width(12.dp))
+            IconBubble(icon, size = 34.dp)
+            Spacer(Modifier.width(14.dp))
         }
         Column(Modifier.weight(1f).padding(end = 12.dp)) {
             Text(stringResource(title), color = glass.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
@@ -123,7 +121,7 @@ fun Level(
     Column {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(stringResource(title), Modifier.weight(1f), color = glass.text, fontSize = 15.sp)
-            Text(valueText(position), color = glass.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(valueText(position), color = glass.accent, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
         Slider(
             value = position,

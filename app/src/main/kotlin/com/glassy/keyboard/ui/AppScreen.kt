@@ -102,7 +102,7 @@ fun AppScreen(status: ActivationStatus) {
                     items = labels,
                     onSelect = { index ->
                         scope.launch {
-                            pager.animateScrollToPage(index, animationSpec = tween(380, easing = FastOutSlowInEasing))
+                            pager.animateScrollToPage(index, animationSpec = tween(560, easing = FastOutSlowInEasing))
                         }
                     },
                     modifier = Modifier
