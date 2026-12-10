@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Only part of the test APK. LockedProbeActivity is a plain page with a text field that can open before the
+  phone is unlocked (Direct Boot aware). The locked-boot CI test uses it to ask for the keyboard while
+  the phone's storage is still locked. It is never part of the app that you install.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <activity
+            android:name="com.glassy.keyboard.LockedProbeActivity"
+            android:directBootAware="true"
+            android:exported="true"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"
+            android:windowSoftInputMode="stateAlwaysVisible" />
+    </application>
+</manifest>

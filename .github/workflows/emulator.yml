@@ -2,7 +2,7 @@ name: Emulator test
 
 on:
   push:
-    branches: [phase-2-setup, phase-3-keyboard, phase-4-glass, phase-4b, phase-5-sound, feature-clipboard, look-photo, autocorrect, settings, wallpaper, bolder-text, app-menu, smooth-pages, glass-ui, sound-types, symbols-layout, crop-fonts, dafont-link, rich-ui, comma-emoji, liquid-motion, next-word, direct-boot]
+    branches: [phase-2-setup, phase-3-keyboard, phase-4-glass, phase-4b, phase-5-sound, feature-clipboard, look-photo, autocorrect, settings, wallpaper, bolder-text, app-menu, smooth-pages, glass-ui, sound-types, symbols-layout, crop-fonts, dafont-link, rich-ui, comma-emoji, liquid-motion, next-word, direct-boot, rc18]
   workflow_dispatch:
 
 permissions:

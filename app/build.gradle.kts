@@ -25,8 +25,8 @@ android {
         applicationId = "com.glassy.keyboard"
         minSdk = 26
         targetSdk = 36
-        versionCode = 30
-        versionName = "1.0.0-rc17"
+        versionCode = 31
+        versionName = "1.0.0-rc18"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // R8 also shrinks the emulator test APK of the release build; it reads its own rule list.
         testProguardFiles("proguard-rules.pro")

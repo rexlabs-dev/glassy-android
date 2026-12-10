@@ -253,3 +253,6 @@ state app storage is locked, so it runs on built-in defaults (no saved theme, fo
 no clipboard history or recent emoji. After you unlock, the next time the keyboard opens it reads your settings again.
 The app screen itself is not Direct Boot aware. CI checks the manifest flags; the real locked state is not tested in
 CI, so please test it once: restart the phone, and at the lock screen open any text field that shows the keyboard.
+
+### 1.0.0-rc18
+Version bump only: the code is identical to 1.0.0-rc17. It is a new release APK signed with the same release key.

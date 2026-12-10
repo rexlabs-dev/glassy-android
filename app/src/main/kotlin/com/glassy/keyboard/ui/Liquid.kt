@@ -31,7 +31,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.selected
@@ -68,14 +67,14 @@ fun LiquidSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
     val front = remember { Animatable(target) }
     val back = remember { Animatable(target) }
     LaunchedEffect(checked) {
-        launch { front.animateTo(target, spring(dampingRatio = 0.72f, stiffness = 650f)) }
-        launch { back.animateTo(target, spring(dampingRatio = 0.8f, stiffness = 170f)) }
+        launch { front.animateTo(target, spring(dampingRatio = 0.9f, stiffness = 420f)) }
+        launch { back.animateTo(target, spring(dampingRatio = 0.95f, stiffness = 300f)) }
     }
     val source = remember { MutableInteractionSource() }
     Canvas(
         Modifier
             .size(width = 56.dp, height = 32.dp)
-            .pressScale(source, 0.94f)
+            .pressScale(source, 0.96f)
             .toggleable(value = checked, interactionSource = source, indication = null, role = Role.Switch, onValueChange = onChange),
     ) {
         val inset = 3.dp.toPx()
@@ -83,12 +82,7 @@ fun LiquidSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
         val travel = size.width - thumb - 2 * inset
         val on = front.value.coerceIn(0f, 1f)
         val corner = CornerRadius(size.height / 2)
-        drawRoundRect(lerp(glass.text.copy(alpha = 0.14f), glass.accent, on), cornerRadius = corner)
-        drawRoundRect(
-            lerp(glass.text.copy(alpha = 0.45f), glass.accent, on),
-            cornerRadius = corner,
-            style = Stroke(width = 1.5.dp.toPx()),
-        )
+        drawRoundRect(lerp(glass.text.copy(alpha = 0.16f), glass.accent, on), cornerRadius = corner)
         val a = minOf(front.value, back.value)
         val b = maxOf(front.value, back.value)
         val left = inset + a * travel
@@ -110,9 +104,9 @@ fun LiquidSwitch(checked: Boolean, onChange: (Boolean) -> Unit) {
 }
 
 /**
- * The floating glass bar with a jelly indicator under the chosen tab. The indicator is two edges on
- * springs: the edge it moves toward runs fast and overshoots, the other edge lags behind, so it
- * stretches while moving, gets thinner, then wobbles and settles like jelly. It follows the chosen tab,
+ * The floating glass bar with a soft indicator under the chosen tab. The indicator is two edges on
+ * critically damped springs: the edge it moves toward goes a little ahead of the other, so it
+ * stretches slightly while it travels, then settles with no bounce. It follows the chosen tab,
  * not the page animation, so it stays smooth even if the pages are busy.
  */
 @Composable
@@ -129,10 +123,10 @@ fun LiquidNavBar(
     val right = remember { Animatable(selected + 1f) }
     LaunchedEffect(selected) {
         val movingRight = selected + 1f > right.value
-        val fast = spring<Float>(dampingRatio = 0.42f, stiffness = 420f)
-        val slow = spring<Float>(dampingRatio = 0.5f, stiffness = 150f)
-        launch { left.animateTo(selected.toFloat(), if (movingRight) slow else fast) }
-        launch { right.animateTo(selected + 1f, if (movingRight) fast else slow) }
+        val lead = spring<Float>(dampingRatio = 1f, stiffness = 170f)
+        val trail = spring<Float>(dampingRatio = 1f, stiffness = 105f)
+        launch { left.animateTo(selected.toFloat(), if (movingRight) trail else lead) }
+        launch { right.animateTo(selected + 1f, if (movingRight) lead else trail) }
     }
     Box(modifier) {
         // A mostly solid base under the glass, so the cards scrolling behind do not show through the text.
@@ -148,28 +142,17 @@ fun LiquidNavBar(
                 val l = left.value
                 val r = right.value
                 val width = (r - l).coerceAtLeast(0.3f) * tab
-                // Longer than a normal tab means it is stretched: make it thinner, like squeezed jelly.
-                val stretch = ((r - l) - 1f).coerceIn(0f, 1.5f)
-                val height = size.height * (1f - 0.16f * minOf(1f, stretch))
-                val top = (size.height - height) / 2f
                 drawRoundRect(
                     glass.selected,
-                    topLeft = Offset(l * tab, top),
-                    size = Size(width, height),
-                    cornerRadius = CornerRadius(height / 2),
-                )
-                drawRoundRect(
-                    glass.edgeTop.copy(alpha = 0.6f),
-                    topLeft = Offset(l * tab, top),
-                    size = Size(width, height),
-                    cornerRadius = CornerRadius(height / 2),
-                    style = Stroke(width = 1.dp.toPx()),
+                    topLeft = Offset(l * tab, 0f),
+                    size = Size(width, size.height),
+                    cornerRadius = CornerRadius(size.height / 2),
                 )
             }
             Row(Modifier.fillMaxWidth()) {
                 items.forEachIndexed { index, (label, icon) ->
                     val source = remember { MutableInteractionSource() }
-                    // How much of this tab the lens covers, from 0 to 1.
+                    // How much of this tab the indicator covers, from 0 to 1.
                     val cover by remember {
                         derivedStateOf {
                             (minOf(index + 1f, right.value) - maxOf(index.toFloat(), left.value)).coerceIn(0f, 1f)
@@ -178,24 +161,17 @@ fun LiquidNavBar(
                     Column(
                         Modifier
                             .weight(1f)
-                            .pressScale(source, 0.9f)
-                            .graphicsLayer {
-                                val scale = 1f + 0.18f * cover
-                                scaleX = scale
-                                scaleY = scale
-                                // The icon hops up a little when the jelly arrives under it.
-                                translationY = -3.dp.toPx() * cover
-                            }
+                            .pressScale(source, 0.95f)
                             .semantics { this.selected = index == selected }
                             .clickable(interactionSource = source, indication = null, role = Role.Tab) { onSelect(index) }
                             .padding(vertical = 8.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         // The icon is decoration; the label is what is read out and found by tests.
-                        Text(icon, fontSize = 20.sp, modifier = Modifier.clearAndSetSemantics {})
+                        LineIcon(icon, lerp(glass.dim, glass.accent, cover), 22.dp)
                         Text(
                             label,
-                            color = lerp(glass.text, glass.accent, cover),
+                            color = lerp(glass.dim, glass.accent, cover),
                             fontSize = 12.sp,
                             fontWeight = if (cover > 0.5f) FontWeight.SemiBold else FontWeight.Normal,
                         )
