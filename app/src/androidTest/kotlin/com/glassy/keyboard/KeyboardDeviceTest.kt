@@ -234,6 +234,18 @@ class KeyboardDeviceTest {
     }
 
     @Test
+    fun emojiIsOfferedForAWord() {
+        Thread.sleep(3_000)
+        for (c in "kucing".map { it.toString() }) letter(c)
+        val cat = device.wait(Until.findObject(By.text("🐱")), TIMEOUT)
+        assertNotNull("No emoji suggestion for 'kucing'", cat)
+        shell("screencap -p /data/local/tmp/glassy-emoji-hint.png")
+        cat.click()
+        Thread.sleep(700)
+        assertTrue("Field contains '${fieldText()}'", fieldText().contains("🐱"))
+    }
+
+    @Test
     fun nextWordIsOfferedAfterASpace() {
         Thread.sleep(3_000)
         for (c in "terima".map { it.toString() }) letter(c)
@@ -345,7 +357,7 @@ class KeyboardDeviceTest {
         device.findObject(By.text("Appearance")).click()
         // A picture while the lens and the pages are still moving.
         shell("screencap -p /data/local/tmp/glassy-nav-mid.png")
-        assertNotNull("Appearance page missing", device.wait(Until.findObject(By.text("Font")), TIMEOUT))
+        assertNotNull("Appearance page missing", device.wait(Until.findObject(By.text("Keyboard wallpaper")), TIMEOUT))
         Thread.sleep(900)
         shell("screencap -p /data/local/tmp/glassy-appearance-page.png")
         device.findObject(By.text("Test keyboard")).click()

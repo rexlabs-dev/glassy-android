@@ -118,4 +118,19 @@
     <string name="setting_clear_glass_desc">A see-through keyboard that shows the app behind it.</string>
     <string name="font_caption">Pick a style, then adjust how thin or bold it looks.</string>
     <string name="setting_number_row_desc">Show the numbers 1 to 0 above the letters.</string>
+    <string name="settings_mode">Colours</string>
+    <string name="mode_caption">Liquid glass is see-through and shiny. Plain uses flat, solid colours.</string>
+    <string name="mode_glass">Liquid glass</string>
+    <string name="mode_plain">Plain</string>
+    <string name="color_panel">Keyboard background</string>
+    <string name="color_keys">Keys</string>
+    <string name="color_standard">Standard colour</string>
+    <string name="settings_shape">Key shape</string>
+    <string name="shape_rounded">Rounded</string>
+    <string name="shape_square">Square</string>
+    <string name="shape_pill">Pill</string>
+    <string name="shape_cut">Cut corners</string>
+    <string name="shape_flat">No box</string>
+    <string name="setting_emoji_hints">Emoji suggestions</string>
+    <string name="setting_emoji_hints_desc">Type a word like \"cry\" or \"nangis\" and the matching emoji is offered.</string>
 </resources>

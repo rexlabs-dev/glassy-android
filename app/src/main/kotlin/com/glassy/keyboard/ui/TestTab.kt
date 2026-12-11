@@ -110,6 +110,11 @@ fun TestTab(
             Toggle(R.string.setting_suggestions, R.string.setting_suggestions_desc, "💡", settings.suggestions) { on ->
                 change { it.copy(suggestions = on) }
             }
+            if (settings.suggestions) {
+                Toggle(R.string.setting_emoji_hints, R.string.setting_emoji_hints_desc, "😭", settings.emojiHints) { on ->
+                    change { it.copy(emojiHints = on) }
+                }
+            }
         }
     }
 

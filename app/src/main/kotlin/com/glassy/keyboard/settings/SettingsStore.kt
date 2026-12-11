@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.glassy.keyboard.core.FontLimits
+import com.glassy.keyboard.core.KeyShape
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
@@ -38,6 +39,16 @@ data class KeyboardSettings(
     val wallpaper: Boolean = false,
     val wallpaperBlur: Float = 0.3f,
     val wallpaperFade: Float = 0.25f,
+    /** One of the [KeyShape] values. */
+    val keyShape: Int = KeyShape.ROUNDED,
+    /** Plain, solid colours instead of liquid glass. */
+    val solidLook: Boolean = false,
+    /** Colour of the keys as an ARGB value, or 0 for the standard one. */
+    val keyColor: Int = 0,
+    /** Colour of the keyboard background as an ARGB value, or 0 for the standard one. */
+    val panelColor: Int = 0,
+    /** Offers an emoji for the word being typed. */
+    val emojiHints: Boolean = true,
 ) {
     companion object {
         const val MIN_OPACITY = 0.1f
@@ -76,6 +87,11 @@ class SettingsStore(context: Context) {
             it[WALLPAPER] = next.wallpaper
             it[WALLPAPER_BLUR] = next.wallpaperBlur
             it[WALLPAPER_FADE] = next.wallpaperFade
+            it[KEY_SHAPE] = KeyShape.coerce(next.keyShape)
+            it[SOLID_LOOK] = next.solidLook
+            it[KEY_COLOR] = next.keyColor
+            it[PANEL_COLOR] = next.panelColor
+            it[EMOJI_HINTS] = next.emojiHints
         }
     }
 
@@ -98,6 +114,11 @@ class SettingsStore(context: Context) {
             wallpaper = saved[WALLPAPER] ?: default.wallpaper,
             wallpaperBlur = saved[WALLPAPER_BLUR] ?: default.wallpaperBlur,
             wallpaperFade = saved[WALLPAPER_FADE] ?: default.wallpaperFade,
+            keyShape = KeyShape.coerce(saved[KEY_SHAPE] ?: default.keyShape),
+            solidLook = saved[SOLID_LOOK] ?: default.solidLook,
+            keyColor = saved[KEY_COLOR] ?: default.keyColor,
+            panelColor = saved[PANEL_COLOR] ?: default.panelColor,
+            emojiHints = saved[EMOJI_HINTS] ?: default.emojiHints,
         )
     }
 
@@ -117,5 +138,10 @@ class SettingsStore(context: Context) {
         val WALLPAPER = booleanPreferencesKey("wallpaper")
         val WALLPAPER_BLUR = floatPreferencesKey("wallpaper_blur")
         val WALLPAPER_FADE = floatPreferencesKey("wallpaper_fade")
+        val KEY_SHAPE = intPreferencesKey("key_shape")
+        val SOLID_LOOK = booleanPreferencesKey("solid_look")
+        val KEY_COLOR = intPreferencesKey("key_color")
+        val PANEL_COLOR = intPreferencesKey("panel_color")
+        val EMOJI_HINTS = booleanPreferencesKey("emoji_hints")
     }
 }

@@ -23,11 +23,13 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.customview.widget.ExploreByTouchHelper
 import com.glassy.keyboard.R
+import com.glassy.keyboard.core.Colors
 import com.glassy.keyboard.core.EnterAction
 import com.glassy.keyboard.core.Field
 import com.glassy.keyboard.core.Geometry
 import com.glassy.keyboard.core.Key
 import com.glassy.keyboard.core.KeyBox
+import com.glassy.keyboard.core.KeyShape
 import com.glassy.keyboard.core.KeyType
 import com.glassy.keyboard.core.KeyboardState
 import com.glassy.keyboard.core.Layouts
@@ -81,6 +83,26 @@ class KeyboardView(
     private var cBorder = 0
     private var cText = 0
     private var cEnterText = 0
+    private var cActiveText = 0
+    private var cFlatText = 0
+
+    private var shape = KeyShape.ROUNDED
+    private var plain = false
+    private var keyTint = 0
+    private var panelTint = 0
+
+    /**
+     * The look of the keys: their [shape], flat colours when [plain], and optional colours for the
+     * keys and for the pane behind them (0 keeps the standard ones).
+     */
+    fun setLook(shape: Int, plain: Boolean, keyColor: Int, panelColor: Int) {
+        if (shape == this.shape && plain == this.plain && keyColor == keyTint && panelColor == panelTint) return
+        this.shape = shape
+        this.plain = plain
+        keyTint = keyColor
+        panelTint = panelColor
+        loadColors()
+    }
 
     private fun loadColors() {
         cNormal = context.getColor(R.color.key_normal)
@@ -92,7 +114,34 @@ class KeyboardView(
         cBorder = context.getColor(R.color.key_border)
         cText = context.getColor(R.color.key_text)
         cEnterText = context.getColor(R.color.key_enter_text)
-        sheen.shader = LinearGradient(0f, 0f, 0f, 1f, context.getColor(R.color.key_sheen), 0, Shader.TileMode.CLAMP)
+        var sheenColor = context.getColor(R.color.key_sheen)
+        cActiveText = Colors.textOn(cActive)
+        cFlatText = context.getColor(R.color.pane_text)
+        val tint = when {
+            keyTint != 0 -> keyTint
+            plain -> context.getColor(R.color.key_solid)
+            else -> 0
+        }
+        if (tint != 0) {
+            val special = if (keyTint != 0) Colors.shift(keyTint, 0.16f) else context.getColor(R.color.key_solid_special)
+            val active = Colors.shift(tint, 0.35f)
+            if (plain) {
+                cNormal = Colors.withAlpha(tint, 255)
+                cSpecial = Colors.withAlpha(special, 255)
+                cActive = Colors.withAlpha(active, 255)
+                cBorder = 0
+                sheenColor = 0
+            } else {
+                cNormal = Colors.withAlpha(tint, 0xD9)
+                cSpecial = Colors.withAlpha(special, 0xB0)
+                cActive = Colors.withAlpha(active, 0xF2)
+            }
+            cPressed = Colors.withAlpha(Colors.shift(tint, 0.4f), 0x88)
+            cText = Colors.textOn(tint)
+            cActiveText = Colors.textOn(active)
+        }
+        if (panelTint != 0) cFlatText = Colors.textOn(panelTint)
+        sheen.shader = LinearGradient(0f, 0f, 0f, 1f, sheenColor, 0, Shader.TileMode.CLAMP)
         invalidate()
     }
 
@@ -190,7 +239,6 @@ class KeyboardView(
     override fun onDraw(canvas: Canvas) {
         val gapX = 3 * density
         val gapY = 5 * density
-        val radius = 8 * density
         val now = SystemClock.uptimeMillis()
         for (box in boxes) {
             val type = box.key.type
@@ -205,6 +253,11 @@ class KeyboardView(
             val special = type != KeyType.CHARACTER && type != KeyType.SPACE
             rect.set(box.left + gapX, box.top + gapY, box.right - gapX, box.bottom - gapY)
 
+            val flat = shape == KeyShape.FLAT
+            // Flat keys have no body of their own, apart from Enter and a switched-on Shift.
+            val filled = !flat || type == KeyType.ENTER || (type == KeyType.SHIFT && state.shift != Shift.OFF)
+            shapePath(rect)
+
             val saved = canvas.save()
             val scale = 1f - PRESS_SHRINK * press
             canvas.scale(scale, scale, box.centerX, box.centerY)
@@ -213,7 +266,7 @@ class KeyboardView(
                 line.color = cGlow
                 line.alpha = (line.alpha * press).toInt()
                 line.strokeWidth = 4 * density
-                canvas.drawRoundRect(rect, radius, radius, line)
+                canvas.drawPath(keyPath, line)
             }
             paint.color = when {
                 type == KeyType.ENTER -> cEnter
@@ -221,19 +274,23 @@ class KeyboardView(
                 special -> cSpecial
                 else -> cNormal
             }
-            canvas.drawRoundRect(rect, radius, radius, paint)
+            if (filled) canvas.drawPath(keyPath, paint)
             if (press > 0f) {
                 paint.color = cPressed
                 paint.alpha = (paint.alpha * press).toInt()
-                canvas.drawRoundRect(rect, radius, radius, paint)
+                canvas.drawPath(keyPath, paint)
             }
-            sheenMatrix.setScale(1f, rect.height() * 0.6f)
-            sheenMatrix.postTranslate(0f, rect.top)
-            sheen.shader.setLocalMatrix(sheenMatrix)
-            canvas.drawRoundRect(rect, radius, radius, sheen)
-            line.color = cBorder
-            line.strokeWidth = density
-            canvas.drawRoundRect(rect, radius, radius, line)
+            if (filled) {
+                sheenMatrix.setScale(1f, rect.height() * 0.6f)
+                sheenMatrix.postTranslate(0f, rect.top)
+                sheen.shader.setLocalMatrix(sheenMatrix)
+                canvas.drawPath(keyPath, sheen)
+                if (cBorder != 0) {
+                    line.color = cBorder
+                    line.strokeWidth = density
+                    canvas.drawPath(keyPath, line)
+                }
+            }
 
             val icon = icon(box.key)
             if (icon != null) drawIcon(canvas, box, icon) else drawLabel(canvas, box)
@@ -244,6 +301,33 @@ class KeyboardView(
         val old = released.values.iterator()
         while (old.hasNext()) if (now - old.next() >= FADE_MS) old.remove()
         if (released.isNotEmpty()) postInvalidateOnAnimation()
+    }
+
+    private val keyPath = Path()
+
+    // The outline of one key in the chosen shape, built into [keyPath].
+    private fun shapePath(r: RectF) {
+        keyPath.reset()
+        when (shape) {
+            KeyShape.SQUARE -> keyPath.addRoundRect(r, 2 * density, 2 * density, Path.Direction.CW)
+            KeyShape.PILL -> {
+                val round = minOf(r.width(), r.height()) / 2
+                keyPath.addRoundRect(r, round, round, Path.Direction.CW)
+            }
+            KeyShape.CHAMFER -> {
+                val c = minOf(r.height() * 0.3f, 10 * density)
+                keyPath.moveTo(r.left + c, r.top)
+                keyPath.lineTo(r.right - c, r.top)
+                keyPath.lineTo(r.right, r.top + c)
+                keyPath.lineTo(r.right, r.bottom - c)
+                keyPath.lineTo(r.right - c, r.bottom)
+                keyPath.lineTo(r.left + c, r.bottom)
+                keyPath.lineTo(r.left, r.bottom - c)
+                keyPath.lineTo(r.left, r.top + c)
+                keyPath.close()
+            }
+            else -> keyPath.addRoundRect(r, 8 * density, 8 * density, Path.Direction.CW)
+        }
     }
 
     private fun drawLabel(canvas: Canvas, box: KeyBox) {
@@ -266,13 +350,19 @@ class KeyboardView(
         val saved = canvas.save()
         canvas.translate(box.centerX - 12 * unit, rect.top + rect.height() * 0.1f)
         canvas.scale(unit, unit)
-        line.color = cText
+        line.color = if (shape == KeyShape.FLAT) cFlatText else cText
         line.strokeWidth = 2.6f
         canvas.drawPath(KeyIcons.smile, line)
         canvas.restoreToCount(saved)
     }
 
-    private fun textColor(key: Key) = if (key.type == KeyType.ENTER) cEnterText else cText
+    private fun textColor(key: Key): Int = when {
+        key.type == KeyType.ENTER -> cEnterText
+        key.type == KeyType.SHIFT && state.shift != Shift.OFF && shape == KeyShape.FLAT -> cActiveText
+        key.type == KeyType.SHIFT && state.shift != Shift.OFF && (keyTint != 0 || plain) -> cActiveText
+        shape == KeyShape.FLAT -> cFlatText
+        else -> cText
+    }
 
     private fun icon(key: Key): Path? = when (key.type) {
         KeyType.SHIFT -> KeyIcons.shift
