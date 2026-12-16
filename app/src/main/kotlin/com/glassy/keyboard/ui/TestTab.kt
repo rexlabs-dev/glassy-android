@@ -91,12 +91,12 @@ fun TestTab(
             onValueChange = { testText = it },
             label = { Text(stringResource(R.string.test_field)) },
             modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(18.dp),
+            shape = RoundedCornerShape(12.dp),
             colors = OutlinedTextFieldDefaults.colors(
                 focusedBorderColor = glass.accent,
                 unfocusedBorderColor = glass.edgeTop,
-                focusedContainerColor = glass.fillTop.copy(alpha = 0.3f),
-                unfocusedContainerColor = glass.fillTop.copy(alpha = 0.2f),
+                focusedContainerColor = glass.inset,
+                unfocusedContainerColor = glass.inset,
                 cursorColor = glass.accent,
             ),
         )

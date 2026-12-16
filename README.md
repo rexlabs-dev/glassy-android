@@ -264,3 +264,8 @@ Version bump only: the code is identical to 1.0.0-rc17. It is a new release APK 
   when there are more than three. The next-word table grew from 158 to 364 words.
 - **Emoji suggestions:** typing a word such as `nangis` or `cry` offers the matching emoji. It comes from a fixed
   table inside the app (`emoji_words.txt`), learns nothing and stores nothing. It can be switched off.
+
+### 1.0.0-rc20
+- **Simpler look:** the app screens now use plain, flat colours in the style of an iPhone app (grouped cards, a normal
+  tab bar, standard switches) instead of the liquid glass effect. The keyboard keeps its own optional liquid glass look.
+- **Shorter Appearance page:** colours and key shape stay open; wallpaper, glass, font and keys sit in rows that open when tapped.

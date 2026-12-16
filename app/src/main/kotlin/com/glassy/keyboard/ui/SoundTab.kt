@@ -125,24 +125,19 @@ fun SoundTab(settings: KeyboardSettings, change: ((KeyboardSettings) -> Keyboard
 @Composable
 private fun SoundTile(number: Int, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val glass = LocalGlass.current
-    val tint = remember(glass) {
-        Brush.verticalGradient(listOf(glass.accent.copy(alpha = 0.5f), glass.accent.copy(alpha = 0.22f)))
-    }
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(12.dp)
     val source = remember { MutableInteractionSource() }
-    val glow by animateFloatAsState(if (picked) 1f else 0f, tween(300), label = "picked")
     Column(
         modifier
             .pressScale(source)
             .semantics { contentDescription = "Sound $number"; selected = picked }
-            .glass(shape)
-            .background(tint, alpha = glow)
-            .clip(shape)
+            .chip(shape, picked)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(vertical = 14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Text("♪", color = if (picked) glass.text else glass.dim, fontSize = 18.sp)
-        Text(number.toString(), color = glass.text, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        val ink = if (picked) glass.onAccent else glass.text
+        Text("♪", color = ink.copy(alpha = if (picked) 0.85f else 0.6f), fontSize = 18.sp)
+        Text(number.toString(), color = ink, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
 }

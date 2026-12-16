@@ -4,6 +4,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -49,7 +50,8 @@ import kotlinx.coroutines.withContext
 @Composable
 fun KeyboardPreview(settings: KeyboardSettings, refresh: Int) {
     val context = LocalContext.current
-    val glass = LocalGlass.current
+    val dark = isSystemInDarkTheme()
+    val glass = remember(dark) { keyboardColors(dark) }
     val photo by produceState<ImageBitmap?>(null, settings.wallpaper, refresh) {
         value = if (settings.wallpaper) {
             withContext(Dispatchers.IO) { Wallpaper.load(context)?.asImageBitmap() }
@@ -61,7 +63,7 @@ fun KeyboardPreview(settings: KeyboardSettings, refresh: Int) {
         FontFamily(ComposeTypeface(KeyFont.typeface(context, settings.fontStyle, settings.fontWeight)))
     }
     val shape = RoundedCornerShape(26.dp)
-    val look = PreviewLook.of(settings, glass.text)
+    val look = PreviewLook.of(settings, glass)
     Box(Modifier.fillMaxWidth().clip(shape).border(1.dp, glass.edgeTop, shape).clearAndSetSemantics {}) {
         val picture = photo
         if (picture != null) {
@@ -86,7 +88,7 @@ fun KeyboardPreview(settings: KeyboardSettings, refresh: Int) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     for (word in listOf("Hai", "Halo", "Hello")) {
                         Box(
-                            Modifier.weight(1f).height(26.dp).glass(RoundedCornerShape(50)),
+                            Modifier.weight(1f).height(26.dp).keyGlass(RoundedCornerShape(50), glass),
                             contentAlignment = Alignment.Center,
                         ) { Text(word, fontFamily = face, fontSize = 13.sp, color = look.panelText) }
                     }
@@ -102,6 +104,7 @@ fun KeyboardPreview(settings: KeyboardSettings, refresh: Int) {
 
 /** How the keys of the preview are drawn for the current settings. */
 private class PreviewLook(
+    val colors: GlassColors,
     val shape: Shape,
     val flat: Boolean,
     val fill: Color?,
@@ -110,7 +113,8 @@ private class PreviewLook(
     val panelText: Color,
 ) {
     companion object {
-        fun of(settings: KeyboardSettings, standardText: Color): PreviewLook {
+        fun of(settings: KeyboardSettings, colors: GlassColors): PreviewLook {
+            val standardText = colors.text
             val flat = settings.keyShape == KeyShape.FLAT
             val shape: Shape = when (settings.keyShape) {
                 KeyShape.SQUARE -> RoundedCornerShape(2.dp)
@@ -132,7 +136,7 @@ private class PreviewLook(
                 settings.solidLook -> Color.White
                 else -> standardText
             }
-            return PreviewLook(shape, flat, fill, text, panel, panelText)
+            return PreviewLook(colors, shape, flat, fill, text, panel, panelText)
         }
     }
 }
@@ -148,7 +152,7 @@ private fun PreviewRow(letters: String, face: FontFamily, height: Dp, look: Prev
             val body = when {
                 look.flat -> base
                 look.fill != null -> base.background(look.fill, look.shape)
-                else -> base.glass(look.shape)
+                else -> base.keyGlass(look.shape, look.colors)
             }
             Box(body, contentAlignment = Alignment.Center) {
                 Text(letter.toString(), fontFamily = face, fontSize = 15.sp, color = look.text)
