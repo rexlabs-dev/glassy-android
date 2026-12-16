@@ -104,8 +104,7 @@ fun AppScreen(status: ActivationStatus) {
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
-                        .fillMaxWidth()
-                        .padding(bottom = navigation),
+                        .fillMaxWidth(),
                 )
             }
         }

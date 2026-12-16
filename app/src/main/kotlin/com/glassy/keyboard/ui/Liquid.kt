@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -50,7 +51,8 @@ fun TabBar(
     modifier: Modifier = Modifier,
 ) {
     val glass = LocalGlass.current
-    Column(modifier.background(glass.fillTop)) {
+    // The colour runs under the system navigation area too, so nothing shows through there.
+    Column(modifier.background(glass.fillTop).navigationBarsPadding()) {
         Box(Modifier.fillMaxWidth().height(1.dp).background(glass.edgeTop))
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
             items.forEachIndexed { index, (label, icon) ->
