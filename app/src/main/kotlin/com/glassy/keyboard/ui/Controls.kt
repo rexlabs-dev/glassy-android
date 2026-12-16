@@ -1,12 +1,14 @@
 package com.glassy.keyboard.ui
 
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -27,11 +29,15 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
@@ -43,7 +49,7 @@ import androidx.compose.ui.unit.sp
 import kotlin.math.roundToInt
 
 /**
- * A group of controls: a small title above a glass card, and the one-line explanation inside it.
+ * A group of controls: a small title above a white card, and the one-line explanation inside it.
  * The icon is no longer shown here; the rows inside carry their own.
  */
 @Composable
@@ -64,7 +70,7 @@ fun Section(
             modifier = Modifier.padding(start = 8.dp).semantics { heading() },
         )
         Column(
-            Modifier.fillMaxWidth().glass(RoundedCornerShape(22.dp)).padding(16.dp),
+            Modifier.fillMaxWidth().glass(RoundedCornerShape(12.dp)).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (caption != null) Text(stringResource(caption), color = glass.dim, fontSize = 13.sp)
@@ -98,7 +104,18 @@ fun Toggle(
             Text(stringResource(title), color = glass.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
             if (description != null) Text(stringResource(description), color = glass.dim, fontSize = 13.sp)
         }
-        LiquidSwitch(checked, onChange)
+        Switch(
+            checked = checked,
+            onCheckedChange = onChange,
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = Color.White,
+                checkedTrackColor = glass.good,
+                checkedBorderColor = Color.Transparent,
+                uncheckedThumbColor = Color.White,
+                uncheckedTrackColor = glass.text.copy(alpha = 0.18f),
+                uncheckedBorderColor = Color.Transparent,
+            ),
+        )
     }
 }
 
@@ -141,4 +158,34 @@ fun Level(
 @Composable
 fun Caption(text: String) {
     Text(text, color = LocalGlass.current.dim, fontSize = 13.sp)
+}
+
+/**
+ * One row that opens to show its controls when tapped, like a disclosure row in an iPhone list.
+ * It starts closed, so a long page stays short until someone wants what is inside.
+ */
+@Composable
+fun Disclosure(
+    title: Int,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val glass = LocalGlass.current
+    var open by rememberSaveable { mutableStateOf(false) }
+    val turn by animateFloatAsState(if (open) 90f else 0f, tween(200), label = "turn")
+    Column(Modifier.fillMaxWidth().glass(RoundedCornerShape(12.dp)).animateContentSize(tween(220))) {
+        Row(
+            Modifier.fillMaxWidth().clickable(role = Role.Button) { open = !open }.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(stringResource(title), Modifier.weight(1f), color = glass.text, fontSize = 16.sp, fontWeight = FontWeight.Medium)
+            Text("›", Modifier.rotate(turn), color = glass.dim, fontSize = 24.sp)
+        }
+        if (open) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+                content = content,
+            )
+        }
+    }
 }

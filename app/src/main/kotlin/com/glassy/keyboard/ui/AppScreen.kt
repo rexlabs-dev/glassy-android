@@ -44,10 +44,10 @@ private val TABS = listOf(
     R.string.nav_look to "🎨",
 )
 
-// Room kept at the bottom of every page so the last card can scroll above the floating bar.
-private val NAV_SPACE = 96.dp
+// Room kept at the bottom of every page so the last card can scroll above the tab bar.
+private val NAV_SPACE = 64.dp
 
-/** The app: a glass backdrop, three pages that slide, and a floating glass bar to choose them. */
+/** The app: a plain background, three pages that slide, and a tab bar at the bottom to choose them. */
 @Composable
 fun AppScreen(status: ActivationStatus) {
     val context = LocalContext.current
@@ -83,7 +83,7 @@ fun AppScreen(status: ActivationStatus) {
                         modifier = Modifier
                             .fillMaxSize()
                             .verticalScroll(rememberScrollState())
-                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 12.dp + NAV_SPACE + navigation),
+                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp + NAV_SPACE + navigation),
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         val settings = saved
@@ -94,21 +94,18 @@ fun AppScreen(status: ActivationStatus) {
                         }
                     }
                 }
-                LiquidNavBar(
-                    // The lens follows the pages while they slide, by hand or by a tap.
-                    position = { pager.currentPage + pager.currentPageOffsetFraction },
-                    // targetPage changes at once when a button is tapped or a swipe is released.
+                TabBar(
                     selected = pager.targetPage,
                     items = labels,
                     onSelect = { index ->
                         scope.launch {
-                            pager.animateScrollToPage(index, animationSpec = tween(560, easing = FastOutSlowInEasing))
+                            pager.animateScrollToPage(index, animationSpec = tween(360, easing = FastOutSlowInEasing))
                         }
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .fillMaxWidth()
-                        .padding(start = 16.dp, end = 16.dp, bottom = navigation + 12.dp),
+                        .padding(bottom = navigation),
                 )
             }
         }

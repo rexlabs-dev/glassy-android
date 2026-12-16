@@ -11,6 +11,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -119,7 +120,33 @@ fun LookTab(settings: KeyboardSettings, change: ((KeyboardSettings) -> KeyboardS
     PageHeader("🎨", R.string.look_title, R.string.look_subtitle)
     KeyboardPreview(settings, refresh)
 
-    Section(R.string.settings_wallpaper, icon = "🖼️", caption = if (settings.wallpaper) R.string.wallpaper_photo else R.string.wallpaper_glass) {
+    // Colours and shapes are the things people change most, so they are open. The rest is one tap away.
+    Section(R.string.settings_mode) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            ChoiceChip(stringResource(R.string.mode_glass), !settings.solidLook, { change { it.copy(solidLook = false) } }, Modifier.weight(1f))
+            ChoiceChip(stringResource(R.string.mode_plain), settings.solidLook, { change { it.copy(solidLook = true) } }, Modifier.weight(1f))
+        }
+        SwatchRow(R.string.color_panel, settings.panelColor) { color -> change { it.copy(panelColor = color) } }
+        SwatchRow(R.string.color_keys, settings.keyColor) { color -> change { it.copy(keyColor = color) } }
+    }
+
+    Section(R.string.settings_shape) {
+        val names = listOf(
+            R.string.shape_rounded, R.string.shape_square, R.string.shape_pill, R.string.shape_cut, R.string.shape_flat,
+        )
+        // One row that can be swiped, instead of two rows that take more room.
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            names.forEachIndexed { shape, name ->
+                ShapeChip(shape, stringResource(name), settings.keyShape == shape, { change { it.copy(keyShape = shape) } }, Modifier.width(96.dp))
+            }
+        }
+    }
+
+    Disclosure(R.string.settings_wallpaper) {
+        Caption(stringResource(if (settings.wallpaper) R.string.wallpaper_photo else R.string.wallpaper_glass))
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassButton(
                 stringResource(R.string.wallpaper_choose),
@@ -151,31 +178,7 @@ fun LookTab(settings: KeyboardSettings, change: ((KeyboardSettings) -> KeyboardS
         }
     }
 
-    Section(R.string.settings_mode, icon = "🎨", caption = R.string.mode_caption) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            ChoiceChip(stringResource(R.string.mode_glass), !settings.solidLook, { change { it.copy(solidLook = false) } }, Modifier.weight(1f))
-            ChoiceChip(stringResource(R.string.mode_plain), settings.solidLook, { change { it.copy(solidLook = true) } }, Modifier.weight(1f))
-        }
-        SwatchRow(R.string.color_panel, settings.panelColor) { color -> change { it.copy(panelColor = color) } }
-        SwatchRow(R.string.color_keys, settings.keyColor) { color -> change { it.copy(keyColor = color) } }
-    }
-
-    Section(R.string.settings_shape, icon = "⬜") {
-        val names = listOf(
-            R.string.shape_rounded, R.string.shape_square, R.string.shape_pill, R.string.shape_cut, R.string.shape_flat,
-        )
-        names.chunked(3).forEachIndexed { row, group ->
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                group.forEachIndexed { column, name ->
-                    val shape = row * 3 + column
-                    ShapeChip(shape, stringResource(name), settings.keyShape == shape, { change { it.copy(keyShape = shape) } }, Modifier.weight(1f))
-                }
-                repeat(3 - group.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
-    }
-
-    Section(R.string.settings_glass, icon = "💎") {
+    Disclosure(R.string.settings_glass) {
         Toggle(R.string.setting_clear_glass, R.string.setting_clear_glass_desc, null, settings.clearGlass) { on ->
             change { it.copy(clearGlass = on) }
         }
@@ -191,7 +194,8 @@ fun LookTab(settings: KeyboardSettings, change: ((KeyboardSettings) -> KeyboardS
         }
     }
 
-    Section(R.string.settings_font, icon = "🔤", caption = R.string.font_caption) {
+    Disclosure(R.string.settings_font) {
+        Caption(stringResource(R.string.font_caption))
         // Each button is written in its own font, so the choice can be seen before it is made.
         val families = remember(hasCustomFont, refresh) {
             KeyFont.FAMILIES.indices.map { FontFamily(ComposeTypeface(KeyFont.typeface(context, it, 500))) } +
@@ -247,7 +251,7 @@ fun LookTab(settings: KeyboardSettings, change: ((KeyboardSettings) -> KeyboardS
         Caption(stringResource(R.string.font_note))
     }
 
-    Section(R.string.settings_keys, icon = "⌨️") {
+    Disclosure(R.string.settings_keys) {
         Toggle(R.string.setting_number_row, R.string.setting_number_row_desc, null, settings.numberRow) { on ->
             change { it.copy(numberRow = on) }
         }
@@ -258,24 +262,18 @@ fun LookTab(settings: KeyboardSettings, change: ((KeyboardSettings) -> KeyboardS
 @Composable
 private fun FontChip(label: String, family: FontFamily, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val glass = LocalGlass.current
-    val tint = remember(glass) {
-        Brush.verticalGradient(listOf(glass.accent.copy(alpha = 0.5f), glass.accent.copy(alpha = 0.22f)))
-    }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     val source = remember { MutableInteractionSource() }
-    val glow by animateFloatAsState(if (picked) 1f else 0f, tween(300), label = "picked")
     Box(
         modifier
             .pressScale(source)
             .semantics { selected = picked }
-            .glass(shape)
-            .background(tint, alpha = glow)
-            .clip(shape)
+            .chip(shape, picked)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, fontFamily = family, color = glass.text, fontSize = 16.sp)
+        Text(label, fontFamily = family, color = if (picked) glass.onAccent else glass.text, fontSize = 16.sp)
     }
 }
 
@@ -283,24 +281,18 @@ private fun FontChip(label: String, family: FontFamily, picked: Boolean, onClick
 @Composable
 private fun ChoiceChip(label: String, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val glass = LocalGlass.current
-    val tint = remember(glass) {
-        Brush.verticalGradient(listOf(glass.accent.copy(alpha = 0.5f), glass.accent.copy(alpha = 0.22f)))
-    }
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(12.dp)
     val source = remember { MutableInteractionSource() }
-    val glow by animateFloatAsState(if (picked) 1f else 0f, tween(300), label = "picked")
     Box(
         modifier
             .pressScale(source)
             .semantics { selected = picked }
-            .glass(shape)
-            .background(tint, alpha = glow)
-            .clip(shape)
+            .chip(shape, picked)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, color = glass.text, fontSize = 15.sp)
+        Text(label, color = if (picked) glass.onAccent else glass.text, fontSize = 15.sp)
     }
 }
 
@@ -308,10 +300,7 @@ private fun ChoiceChip(label: String, picked: Boolean, onClick: () -> Unit, modi
 @Composable
 private fun ShapeChip(kind: Int, label: String, picked: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val glass = LocalGlass.current
-    val tint = remember(glass) {
-        Brush.verticalGradient(listOf(glass.accent.copy(alpha = 0.5f), glass.accent.copy(alpha = 0.22f)))
-    }
-    val frame = RoundedCornerShape(16.dp)
+    val frame = RoundedCornerShape(12.dp)
     val key: Shape = when (kind) {
         KeyShape.SQUARE -> RoundedCornerShape(2.dp)
         KeyShape.PILL -> RoundedCornerShape(50)
@@ -319,26 +308,24 @@ private fun ShapeChip(kind: Int, label: String, picked: Boolean, onClick: () -> 
         else -> RoundedCornerShape(8.dp)
     }
     val source = remember { MutableInteractionSource() }
-    val glow by animateFloatAsState(if (picked) 1f else 0f, tween(300), label = "picked")
     Column(
         modifier
             .pressScale(source)
             .semantics { selected = picked }
-            .glass(frame)
-            .background(tint, alpha = glow)
-            .clip(frame)
+            .chip(frame, picked)
             .clickable(interactionSource = source, indication = null, role = Role.Button, onClick = onClick)
             .padding(vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val look = Modifier.size(width = 46.dp, height = 28.dp)
+        val ink = if (picked) glass.onAccent else glass.text
         if (kind == KeyShape.FLAT) {
-            Box(look, contentAlignment = Alignment.Center) { Text("A", color = glass.text, fontSize = 18.sp) }
+            Box(look, contentAlignment = Alignment.Center) { Text("A", color = ink, fontSize = 18.sp) }
         } else {
-            Box(look.background(glass.text.copy(alpha = 0.16f), key).border(1.dp, glass.text.copy(alpha = 0.4f), key))
+            Box(look.background(ink.copy(alpha = 0.16f), key).border(1.dp, ink.copy(alpha = 0.6f), key))
         }
-        Text(label, color = glass.text, fontSize = 13.sp)
+        Text(label, color = ink, fontSize = 13.sp)
     }
 }
 

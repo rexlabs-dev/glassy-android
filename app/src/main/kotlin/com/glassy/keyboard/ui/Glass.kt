@@ -55,7 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/** The colours of the simulated liquid glass look, for light and dark theme. */
+/** The colours the screens are drawn with. */
 @Immutable
 class GlassColors(
     val backdropTop: Color,
@@ -71,12 +71,43 @@ class GlassColors(
     val selected: Color,
     val good: Color,
     val warn: Color,
+    /** The fill of small controls that sit on a card. */
+    val inset: Color = Color.Transparent,
+    /** Text on the accent colour. */
+    val onAccent: Color = Color.White,
 ) {
     /** Text for descriptions and captions. */
     val dim: Color get() = text.copy(alpha = 0.62f)
 }
 
+/** Plain, flat colours in the style of an iPhone app: grouped white cards on light grey, or dark grey on black. */
 fun glassColors(dark: Boolean) = if (dark) {
+    GlassColors(
+        backdropTop = Color(0xFF000000), backdropBottom = Color(0xFF000000),
+        glowA = Color.Transparent, glowB = Color.Transparent,
+        fillTop = Color(0xFF1C1C1E), fillBottom = Color(0xFF1C1C1E),
+        edgeTop = Color(0x33545458), edgeBottom = Color(0x33545458),
+        accent = Color(0xFF0A84FF), text = Color(0xFFFFFFFF), selected = Color(0xFF2C2C2E),
+        good = Color(0xFF30D158), warn = Color(0xFFFF9F0A),
+        inset = Color(0xFF2C2C2E),
+    )
+} else {
+    GlassColors(
+        backdropTop = Color(0xFFF2F2F7), backdropBottom = Color(0xFFF2F2F7),
+        glowA = Color.Transparent, glowB = Color.Transparent,
+        fillTop = Color(0xFFFFFFFF), fillBottom = Color(0xFFFFFFFF),
+        edgeTop = Color(0x333C3C43), edgeBottom = Color(0x333C3C43),
+        accent = Color(0xFF007AFF), text = Color(0xFF000000), selected = Color(0xFFE5E5EA),
+        good = Color(0xFF34C759), warn = Color(0xFFFF9500),
+        inset = Color(0xFFF2F2F7),
+    )
+}
+
+/**
+ * The colours of the keyboard's own liquid glass look, which the preview on the Appearance page draws.
+ * The app screens do not use them.
+ */
+fun keyboardColors(dark: Boolean) = if (dark) {
     GlassColors(
         backdropTop = Color(0xFF10131A), backdropBottom = Color(0xFF0B0D12),
         glowA = Color(0x552A2F3F), glowB = Color(0x00000000),
@@ -98,25 +129,27 @@ fun glassColors(dark: Boolean) = if (dark) {
 
 val LocalGlass = staticCompositionLocalOf { glassColors(dark = false) }
 
-/** A translucent pane with a hairline edge and a thin highlight along its top, like the edge of real glass. */
+/** A flat card: one solid fill, no border and no shine. */
 @Composable
 fun Modifier.glass(shape: Shape): Modifier {
-    val glass = LocalGlass.current
+    val colors = LocalGlass.current
+    return clip(shape).background(colors.fillTop)
+}
+
+/** A small control sitting on a card: grey when not chosen, the accent colour when chosen. */
+@Composable
+fun Modifier.chip(shape: Shape, picked: Boolean): Modifier {
+    val colors = LocalGlass.current
+    val fill by animateColorAsState(if (picked) colors.accent else colors.inset, tween(180), label = "chip")
+    return clip(shape).background(fill)
+}
+
+/** Translucent glass in the keyboard's own style, used only to draw the keyboard preview. */
+@Composable
+fun Modifier.keyGlass(shape: Shape, glass: GlassColors): Modifier {
     val fill = remember(glass) { Brush.verticalGradient(listOf(glass.fillTop, glass.fillBottom)) }
     val edge = remember(glass) { Brush.verticalGradient(listOf(glass.edgeTop, glass.edgeBottom)) }
-    val shine = remember(glass) {
-        Brush.horizontalGradient(
-            listOf(Color.Transparent, glass.edgeTop.copy(alpha = minOf(1f, glass.edgeTop.alpha * 2.2f)), Color.Transparent),
-        )
-    }
-    return clip(shape)
-        .background(fill)
-        .border(1.dp, edge, shape)
-        .drawWithContent {
-            drawContent()
-            // The highlight is drawn once per frame as one thin line, so it costs next to nothing.
-            drawRect(shine, topLeft = Offset(size.width * 0.12f, 0f), size = Size(size.width * 0.76f, 1.dp.toPx()))
-        }
+    return clip(shape).background(fill).border(1.dp, edge, shape)
 }
 
 /** Gradient with two soft colour glows. It is drawn once and not redrawn while scrolling. */
@@ -149,22 +182,23 @@ fun GlassButton(
     selected: Boolean = false,
 ) {
     val glass = LocalGlass.current
-    val tint = remember(glass) {
-        Brush.verticalGradient(listOf(glass.accent.copy(alpha = 0.5f), glass.accent.copy(alpha = 0.25f)))
-    }
     val source = remember { MutableInteractionSource() }
     Box(
         modifier
-            .alpha(if (enabled) 1f else 0.45f)
+            .alpha(if (enabled) 1f else 0.4f)
             .pressScale(source)
-            .glass(RoundedCornerShape(50))
-            .then(if (accent) Modifier.background(tint) else Modifier)
+            .chip(RoundedCornerShape(12.dp), accent)
             .semantics { if (selected) this.selected = true }
             .clickable(interactionSource = source, indication = null, enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 22.dp, vertical = 12.dp),
+            .padding(horizontal = 20.dp, vertical = 13.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = glass.text, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center)
+        Text(
+            text,
+            color = if (accent) glass.onAccent else glass.accent,
+            fontWeight = FontWeight.Medium,
+            textAlign = TextAlign.Center,
+        )
     }
 }
 
@@ -216,7 +250,7 @@ fun IconBubble(icon: String, size: Dp = 40.dp) {
         Modifier
             .size(size)
             .clip(RoundedCornerShape(size * 0.3f))
-            .background(glass.text.copy(alpha = 0.07f))
+            .background(glass.accent.copy(alpha = 0.12f))
             .clearAndSetSemantics {},
         contentAlignment = Alignment.Center,
     ) {
@@ -255,17 +289,12 @@ fun StatusPill(text: String, dot: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** The app mark: a glass tile with a few keys. */
+/** The app mark: a plain dark tile with a few keys. */
 @Composable
 fun GlassLogo(size: Dp = 64.dp) {
-    val glass = LocalGlass.current
     Canvas(Modifier.size(size).clearAndSetSemantics {}) {
-        val corner = CornerRadius(this.size.width * 0.28f)
-        drawRoundRect(
-            Brush.verticalGradient(listOf(glass.text.copy(alpha = 0.2f), glass.text.copy(alpha = 0.08f))),
-            cornerRadius = corner,
-        )
-        drawRoundRect(glass.edgeTop, cornerRadius = corner, style = Stroke(width = 1.dp.toPx()))
+        val corner = CornerRadius(this.size.width * 0.225f)
+        drawRoundRect(Color(0xFF1C1C1E), cornerRadius = corner)
         val pad = this.size.width * 0.2f
         val gap = this.size.width * 0.06f
         val keyW = (this.size.width - 2 * pad - 2 * gap) / 3
@@ -274,7 +303,7 @@ fun GlassLogo(size: Dp = 64.dp) {
             if (row == 2 && col == 1) continue
             val wide = row == 2 && col == 0
             drawRoundRect(
-                glass.accent.copy(alpha = if (row == 2) 0.95f else 0.6f),
+                if (row == 2) Color(0xFFE8B96A) else Color(0xFF8D94A6),
                 topLeft = Offset(pad + col * (keyW + gap), pad + row * (keyH + gap)),
                 size = Size(if (wide) keyW * 2 + gap else keyW, keyH),
                 cornerRadius = CornerRadius(keyW * 0.28f),
