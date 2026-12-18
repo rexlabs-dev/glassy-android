@@ -79,7 +79,7 @@ class TopBar(
         val crowded = suggesting && items.size > 3
         for ((value, isEmoji) in items) {
             val view = TextView(context).apply {
-                text = value
+                text = if (isEmoji) Twemoji.text(context, value, (26 * density).toInt()) else value
                 gravity = Gravity.CENTER
                 maxLines = 1
                 setTextColor(context.getColor(R.color.pane_text))
