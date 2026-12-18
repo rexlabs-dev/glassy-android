@@ -62,7 +62,7 @@ class EmojiPanel(
             }
             bar.addView(view, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f))
         }
-        button("ABC", R.string.a11y_letters, onClose)
+        button("ABC", R.string.a11y_letters, action = onClose)
         val names = listOf(
             R.string.emoji_smileys,
             R.string.emoji_gestures,
@@ -77,7 +77,7 @@ class EmojiPanel(
                 grid.setSelection(0)
             }
         }
-        button("⌫", R.string.a11y_delete, onBackspace)
+        button("⌫", R.string.a11y_delete, action = onBackspace)
         addView(bar, LayoutParams(LayoutParams.MATCH_PARENT, (44 * density).toInt()))
     }
 
