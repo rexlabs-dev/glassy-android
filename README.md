@@ -265,6 +265,10 @@ Version bump only: the code is identical to 1.0.0-rc17. It is a new release APK 
 - **Emoji suggestions:** typing a word such as `nangis` or `cry` offers the matching emoji. It comes from a fixed
   table inside the app (`emoji_words.txt`), learns nothing and stores nothing. It can be switched off.
 
+### 1.0.0-rc22
+
+- Emoji pictures are now Microsoft Fluent Emoji (3D, MIT licence, `app/src/main/assets/fluent_LICENSE.txt`) instead of Twemoji. The Indonesian flag, which Fluent does not have, stays Twemoji (CC-BY 4.0). They show only inside this keyboard; what is typed is the plain emoji, so other people see their own emoji.
+
 ### 1.0.0-rc21
 
 - Emoji in the emoji panel and in the suggestion strip are drawn with Twemoji pictures that ship inside the app (graphics by Twitter/X and contributors, CC-BY 4.0; licence in `app/src/main/assets/twemoji_LICENSE.txt`). What is typed is still the plain emoji, so other apps show it in their own style.

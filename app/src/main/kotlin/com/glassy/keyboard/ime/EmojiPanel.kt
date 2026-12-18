@@ -27,7 +27,7 @@ class EmojiPanel(
     private val glyphs = Paint()
 
     // Leave out emoji this phone's font cannot draw.
-    private val categories = Emoji.categories.map { list -> list.filter { Twemoji.has(context, it) || glyphs.hasGlyph(it) } }
+    private val categories = Emoji.categories.map { list -> list.filter { EmojiArt.has(context, it) || glyphs.hasGlyph(it) } }
     private var shown = categories.first()
 
     private val adapter = object : BaseAdapter() {
@@ -38,7 +38,7 @@ class EmojiPanel(
             val cell = convertView as? TextView ?: label("", 26f).apply {
                 layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, (44 * density).toInt())
             }
-            cell.text = Twemoji.text(context, shown[position], (28 * density).toInt())
+            cell.text = EmojiArt.text(context, shown[position], (28 * density).toInt())
             return cell
         }
     }
@@ -56,7 +56,7 @@ class EmojiPanel(
         val bar = LinearLayout(context)
         fun button(text: String, description: Int, emojiSizeDp: Float? = null, action: () -> Unit) {
             val view = label(text, 18f).apply {
-                if (emojiSizeDp != null) this.text = Twemoji.text(context, text, (emojiSizeDp * density).toInt())
+                if (emojiSizeDp != null) this.text = EmojiArt.text(context, text, (emojiSizeDp * density).toInt())
                 contentDescription = context.getString(description)
                 setOnClickListener { action() }
             }
