@@ -1,6 +1,6 @@
-Emoji pictures in the "twemoji" folder are Twemoji by Twitter, Inc. and other contributors
-(https://github.com/jdecked/twemoji), licensed under Creative Commons Attribution 4.0 International (CC-BY 4.0).
-They are used unchanged except for the selection of files. Full licence text follows.
+Most emoji pictures are Fluent Emoji by Microsoft Corporation (MIT licence, text in fluent_LICENSE.txt).
+The Indonesian flag is Twemoji by Twitter, Inc. and other contributors (https://github.com/jdecked/twemoji), licensed under
+Creative Commons Attribution 4.0 International (CC-BY 4.0). Full licence text of the Twemoji graphics follows.
 
 Attribution 4.0 International
 
