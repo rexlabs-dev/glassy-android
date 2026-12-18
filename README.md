@@ -265,6 +265,11 @@ Version bump only: the code is identical to 1.0.0-rc17. It is a new release APK 
 - **Emoji suggestions:** typing a word such as `nangis` or `cry` offers the matching emoji. It comes from a fixed
   table inside the app (`emoji_words.txt`), learns nothing and stores nothing. It can be switched off.
 
+### 1.0.0-rc21
+
+- Emoji in the emoji panel and in the suggestion strip are drawn with Twemoji pictures that ship inside the app (graphics by Twitter/X and contributors, CC-BY 4.0; licence in `app/src/main/assets/twemoji_LICENSE.txt`). What is typed is still the plain emoji, so other apps show it in their own style.
+- Apple's emoji artwork is not used because it is licensed only for Apple's own products.
+
 ### 1.0.0-rc20
 - **Simpler look:** the app screens now use plain, flat colours in the style of an iPhone app (grouped cards, a normal
   tab bar, standard switches) instead of the liquid glass effect. The keyboard keeps its own optional liquid glass look.
